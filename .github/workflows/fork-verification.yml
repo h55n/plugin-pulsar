@@ -41,6 +41,8 @@ jobs:
           assert {'inlinePem()', 'dataUrl()', 'fileUrl()', 'schemaAwareProducer()', 'invalidKeyFailsInsteadOfPublishingPlaintext()'} <= failures, failures
           assert not any(c.find('failure') is not None for c in cases if c.attrib['name']=='unencryptedMessagesStillWork()')
           PY
+      - name: Check formatting of changed files
+        run: ./gradlew spotlessCheck -PspotlessIdeHook=src/main/java/io/kestra/plugin/pulsar/AbstractProducer.java,src/main/java/io/kestra/plugin/pulsar/Consume.java,src/main/java/io/kestra/plugin/pulsar/Produce.java,src/main/java/io/kestra/plugin/pulsar/SubscriptionInterface.java,src/main/java/io/kestra/plugin/pulsar/EncryptionKey.java,src/test/java/io/kestra/plugin/pulsar/EncryptionTest.java --no-daemon --console=plain
       - name: Full checks and plugin JAR
         run: ./gradlew clean check shadowJar --no-daemon --max-workers=2 --console=plain
       - uses: actions/upload-artifact@v4
