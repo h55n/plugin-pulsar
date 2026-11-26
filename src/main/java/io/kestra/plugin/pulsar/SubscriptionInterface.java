@@ -41,8 +41,8 @@ public interface SubscriptionInterface {
     Property<Map<String, String>> getConsumerProperties();
 
     @io.swagger.v3.oas.annotations.media.Schema(
-        title = "Public encryption key",
-        description = "Key used for payload encryption/decryption when the topic is secured."
+        title = "Private decryption key",
+        description = "PEM-encoded private key, inline or as a data: or file: URL, used to decrypt encrypted message payloads."
     )
     Property<String> getEncryptionKey();
 

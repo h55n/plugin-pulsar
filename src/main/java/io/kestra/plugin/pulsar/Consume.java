@@ -67,7 +67,8 @@ public class Consume extends AbstractReader implements RunnableTask<AbstractRead
     @PluginProperty(group = "advanced")
     private Property<Map<String, String>> consumerProperties;
 
-    @PluginProperty(group = "connection")
+    @PluginProperty(group = "connection", secret = true)
+    @ToString.Exclude
     private Property<String> encryptionKey;
 
     @PluginProperty(group = "advanced")
@@ -148,7 +149,7 @@ public class Consume extends AbstractReader implements RunnableTask<AbstractRead
         }
 
         if (this.encryptionKey != null) {
-            consumerBuilder.defaultCryptoKeyReader(runContext.render(this.encryptionKey).as(String.class).orElseThrow());
+            consumerBuilder.defaultCryptoKeyReader(EncryptionKey.url(runContext.render(this.encryptionKey).as(String.class).orElseThrow()));
         }
         return consumerBuilder;
     }
