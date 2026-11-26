@@ -140,6 +140,10 @@ public class Produce extends AbstractPulsarConnection implements RunnableTask<Pr
 
     @Override
     public Output run(RunContext runContext) throws Exception {
+        var rEncryptionKey = this.encryptionKey == null ? null
+            : runContext.render(this.encryptionKey).as(String.class)
+                .filter(key -> !key.isBlank())
+                .orElseThrow(() -> new IllegalArgumentException("encryptionKey rendered empty: set a PEM public key, or a data: or file: URL"));
         try (PulsarClient client = PulsarService.client(this, runContext)) {
             AbstractProducer<?> producer = switch (runContext.render(this.schemaType).as(SchemaType.class).orElseThrow()) {
                 case AVRO, JSON -> new GenericRecordProducer(
@@ -156,7 +160,7 @@ public class Produce extends AbstractPulsarConnection implements RunnableTask<Pr
                 runContext.render(this.topic).as(String.class).orElseThrow(),
                 runContext.render(this.producerName).as(String.class).orElse(null),
                 runContext.render(this.accessMode).as(ProducerAccessMode.class).orElse(null),
-                runContext.render(this.encryptionKey).as(String.class).orElse(null),
+                rEncryptionKey,
                 runContext.render(this.compressionType).as(CompressionType.class).orElse(null),
                 runContext.render(this.producerProperties).asMap(String.class, String.class)
             );

@@ -150,6 +150,7 @@ public class Consume extends AbstractReader implements RunnableTask<AbstractRead
 
         if (this.encryptionKey != null) {
             var rEncryptionKey = runContext.render(this.encryptionKey).as(String.class)
+                .filter(key -> !key.isBlank())
                 .orElseThrow(() -> new IllegalArgumentException("encryptionKey rendered empty: set a PEM private key, or a data: or file: URL"));
             consumerBuilder.defaultCryptoKeyReader(EncryptionKey.url(rEncryptionKey));
         }

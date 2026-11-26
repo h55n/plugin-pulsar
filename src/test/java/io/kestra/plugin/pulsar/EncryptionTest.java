@@ -198,6 +198,32 @@ class EncryptionTest {
         }
     }
 
+    @Test
+    void blankPrivateKeyExplainsWhichPropertyFailed() throws Exception {
+        var runContext = runContextFactory.of(Map.of());
+        for (var key : new String[] { "", "  \n" }) {
+            var consume = Consume.builder().topic("empty_key")
+                .subscriptionName(Property.ofValue("empty_key"))
+                .encryptionKey(Property.ofValue(key)).build();
+            try (var client = PulsarClient.builder().serviceUrl("pulsar://localhost:26650").build()) {
+                var error = assertThrows(IllegalArgumentException.class, () -> consume.newConsumerBuilder(runContext, client));
+                assertTrue(error.getMessage().startsWith("encryptionKey rendered empty:"));
+            }
+        }
+    }
+
+    @Test
+    void emptyPublicKeyFailsInsteadOfPublishingPlaintext() {
+        var runContext = runContextFactory.of(Map.of());
+        for (var key : new String[] { null, "", "  \n" }) {
+            var produce = Produce.builder().id(IdUtils.create()).type(Produce.class.getName())
+                .uri(Property.ofValue("pulsar://localhost:26650")).topic(Property.ofValue("empty_key"))
+                .encryptionKey(Property.ofValue(key)).from(Map.of("value", "confidential")).build();
+            var error = assertThrows(IllegalArgumentException.class, () -> produce.run(runContext));
+            assertEquals("encryptionKey rendered empty: set a PEM public key, or a data: or file: URL", error.getMessage());
+        }
+    }
+
     private static KeyPair keyPair() throws Exception {
         var generator = KeyPairGenerator.getInstance("RSA");
         generator.initialize(2048);
