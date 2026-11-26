@@ -60,17 +60,33 @@ class EncryptionTest {
         roundTrip(publicKey.toUri().toString(), privateKey.toUri().toString());
     }
 
+    @Test
+    void schemaAwareProducer() throws Exception {
+        var pair = keyPair();
+        roundTrip(pem("PUBLIC KEY", pair.getPublic().getEncoded()), pem("PRIVATE KEY", pair.getPrivate().getEncoded()), true);
+    }
+
     private void roundTrip(String publicKey, String privateKey) throws Exception {
+        roundTrip(publicKey, privateKey, false);
+    }
+
+    @SuppressWarnings("unchecked")
+    private void roundTrip(String publicKey, String privateKey, boolean schemaAware) throws Exception {
         var runContext = runContextFactory.of(Map.of("publicKey", publicKey, "privateKey", privateKey));
         var topic = "encryption_" + IdUtils.create();
-        var produce = Produce.builder()
+        var builder = Produce.builder()
             .id(IdUtils.create())
             .type(Produce.class.getName())
             .uri(Property.ofValue("pulsar://localhost:26650"))
             .topic(Property.ofValue(topic))
             .encryptionKey(Property.ofExpression("{{ publicKey }}"))
-            .from(Map.of("value", "confidential"))
-            .build();
+            .from(Map.of("value", "confidential"));
+        if (schemaAware) {
+            builder.schemaType(Property.ofValue(SchemaType.JSON))
+                .schemaString(Property.ofValue("{\"type\":\"record\",\"name\":\"Message\",\"fields\":[{\"name\":\"secret\",\"type\":\"string\"}]}"))
+                .from(Map.of("value", Map.of("secret", "confidential")));
+        }
+        var produce = builder.build();
         assertEquals(1, produce.run(runContext).getMessagesCount());
 
         try (var client = PulsarClient.builder().serviceUrl("pulsar://localhost:26650").build();
@@ -93,6 +109,7 @@ class EncryptionTest {
             .uri(Property.ofValue("pulsar://localhost:26650"))
             .topic(topic)
             .subscriptionName(Property.ofValue(IdUtils.create()))
+            .deserializer(Property.ofValue(schemaAware ? SerdeType.JSON : SerdeType.STRING))
             .encryptionKey(Property.ofExpression("{{ privateKey }}"))
             .maxRecords(Property.ofValue(1))
             .maxDuration(Property.ofValue(Duration.ofSeconds(15)))
@@ -103,7 +120,7 @@ class EncryptionTest {
         try (var stream = storageInterface.get(TenantService.MAIN_TENANT, null, output.getUri())) {
             FileSerde.read(stream, record -> records.add((Map<String, Object>) record));
         }
-        assertEquals("confidential", records.getFirst().get("value"));
+        assertEquals(schemaAware ? Map.of("secret", "confidential") : "confidential", records.getFirst().get("value"));
     }
 
     @Test

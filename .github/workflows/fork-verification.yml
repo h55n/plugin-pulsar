@@ -38,7 +38,7 @@ jobs:
           import glob,xml.etree.ElementTree as E
           cases=[c for f in glob.glob('verification/red/test/*.xml') for c in E.parse(f).iter('testcase')]
           failures={c.attrib['name'] for c in cases if c.find('failure') is not None}
-          assert {'inlinePem()', 'dataUrl()', 'fileUrl()', 'invalidKeyFailsInsteadOfPublishingPlaintext()'} <= failures, failures
+          assert {'inlinePem()', 'dataUrl()', 'fileUrl()', 'schemaAwareProducer()', 'invalidKeyFailsInsteadOfPublishingPlaintext()'} <= failures, failures
           assert not any(c.find('failure') is not None for c in cases if c.attrib['name']=='unencryptedMessagesStillWork()')
           PY
       - name: Full checks and plugin JAR
