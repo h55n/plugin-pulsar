@@ -1,0 +1,53 @@
+name: Encryption review verification
+on:
+  push:
+    branches: [ci/encryption-review-nov26]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Start Pulsar
+        run: .github/setup-unit.sh
+      - name: Verify new review regressions
+        shell: bash
+        run: |
+          set -euo pipefail
+          for file in Consume Trigger RealtimeTrigger; do
+            git show b749f4e:src/main/java/io/kestra/plugin/pulsar/$file.java > src/main/java/io/kestra/plugin/pulsar/$file.java
+          done
+          set +e
+          ./gradlew test --tests '*EncryptionTest.privateKeys*' --tests '*EncryptionTest.emptyPrivateKey*' --no-daemon --max-workers=2 --console=plain
+          result=$?
+          set -e
+          mkdir -p verification/red
+          cp -r build/test-results/test verification/red/
+          git restore src/main/java/io/kestra/plugin/pulsar/{Consume,Trigger,RealtimeTrigger}.java
+          test "$result" -ne 0
+          python3 - <<'PYCODE'
+          import glob,xml.etree.ElementTree as E
+          cases=[c for f in glob.glob('verification/red/test/*.xml') for c in E.parse(f).iter('testcase')]
+          assert len(cases)==3 and all(c.find('failure') is not None for c in cases)
+          PYCODE
+      - name: Full checks and plugin JAR
+        run: ./gradlew clean check shadowJar --no-daemon --max-workers=2 --console=plain
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: encryption-review-proof
+          path: |
+            verification/
+            build/test-results/
+            build/reports/
+            build/libs/
