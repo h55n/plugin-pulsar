@@ -5,11 +5,11 @@ import java.util.Map;
 import org.apache.pulsar.client.api.SubscriptionInitialPosition;
 import org.apache.pulsar.client.api.SubscriptionType;
 
+import io.kestra.core.models.annotations.PluginProperty;
 import io.kestra.core.models.property.Property;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
-import io.kestra.core.models.annotations.PluginProperty;
 
 public interface SubscriptionInterface {
     @Schema(

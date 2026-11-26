@@ -89,13 +89,15 @@ class EncryptionTest {
         var produce = builder.build();
         assertEquals(1, produce.run(runContext).getMessagesCount());
 
-        try (var client = PulsarClient.builder().serviceUrl("pulsar://localhost:26650").build();
+        try (
+            var client = PulsarClient.builder().serviceUrl("pulsar://localhost:26650").build();
             var consumer = client.newConsumer()
                 .topic(topic)
                 .subscriptionName(IdUtils.create())
                 .subscriptionInitialPosition(SubscriptionInitialPosition.Earliest)
                 .cryptoFailureAction(ConsumerCryptoFailureAction.CONSUME)
-                .subscribe()) {
+                .subscribe()
+        ) {
             var encrypted = consumer.receive(10, TimeUnit.SECONDS);
             assertNotNull(encrypted);
             assertTrue(encrypted.getEncryptionCtx().isPresent());
@@ -149,12 +151,14 @@ class EncryptionTest {
             .from(Map.of("value", "plain"))
             .build();
         assertEquals(1, produce.run(runContext).getMessagesCount());
-        try (var client = PulsarClient.builder().serviceUrl("pulsar://localhost:26650").build();
+        try (
+            var client = PulsarClient.builder().serviceUrl("pulsar://localhost:26650").build();
             var consumer = client.newConsumer()
                 .topic(topic)
                 .subscriptionName(IdUtils.create())
                 .subscriptionInitialPosition(SubscriptionInitialPosition.Earliest)
-                .subscribe()) {
+                .subscribe()
+        ) {
             var message = consumer.receive(10, TimeUnit.SECONDS);
             assertNotNull(message);
             assertTrue(message.getEncryptionCtx().isEmpty());
@@ -169,7 +173,7 @@ class EncryptionTest {
     }
 
     private static String pem(String type, byte[] key) {
-        return "-----BEGIN " + type + "-----\n" + Base64.getMimeEncoder(64, new byte[] {'\n'}).encodeToString(key) + "\n-----END " + type + "-----";
+        return "-----BEGIN " + type + "-----\n" + Base64.getMimeEncoder(64, new byte[] { '\n' }).encodeToString(key) + "\n-----END " + type + "-----";
     }
 
     private static String dataUrl(String pem) {

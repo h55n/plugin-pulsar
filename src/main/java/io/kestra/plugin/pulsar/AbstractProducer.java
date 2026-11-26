@@ -180,7 +180,7 @@ public abstract class AbstractProducer<T> {
     }
 
     private Long processTimestamp(Object timestamp) {
-        if (timestamp instanceof Number number){
+        if (timestamp instanceof Number number) {
             return number.longValue();
         }
 
