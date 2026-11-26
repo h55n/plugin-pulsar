@@ -123,7 +123,10 @@ public class Produce extends AbstractPulsarConnection implements RunnableTask<Pr
 
     @Schema(
         title = "Public encryption key",
-        description = "PEM-encoded public key, inline or as a data: or file: URL, used to encrypt the data key for message payload encryption."
+        description = """
+            PEM-encoded public key, inline or as a data: or file: URL, used to encrypt the data key for message payload encryption.
+            For a data URL, use the form `data:application/x-pem-file;base64,...`.
+            """
     )
     @PluginProperty(group = "connection")
     private Property<String> encryptionKey;
