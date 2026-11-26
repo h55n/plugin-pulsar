@@ -24,21 +24,21 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for file in Consume Trigger RealtimeTrigger; do
+          for file in Consume Trigger RealtimeTrigger Produce; do
             git show b749f4e:src/main/java/io/kestra/plugin/pulsar/$file.java > src/main/java/io/kestra/plugin/pulsar/$file.java
           done
           set +e
-          ./gradlew test --tests '*EncryptionTest.privateKeys*' --tests '*EncryptionTest.emptyPrivateKey*' --no-daemon --max-workers=2 --console=plain
+          ./gradlew test --tests '*EncryptionTest.privateKeys*' --tests '*EncryptionTest.emptyPrivateKey*' --tests '*EncryptionTest.blankPrivateKey*' --tests '*EncryptionTest.emptyPublicKey*' --no-daemon --max-workers=2 --console=plain
           result=$?
           set -e
           mkdir -p verification/red
           cp -r build/test-results/test verification/red/
-          git restore src/main/java/io/kestra/plugin/pulsar/{Consume,Trigger,RealtimeTrigger}.java
+          git restore src/main/java/io/kestra/plugin/pulsar/{Consume,Trigger,RealtimeTrigger,Produce}.java
           test "$result" -ne 0
           python3 - <<'PYCODE'
           import glob,xml.etree.ElementTree as E
           cases=[c for f in glob.glob('verification/red/test/*.xml') for c in E.parse(f).iter('testcase')]
-          assert len(cases)==3 and all(c.find('failure') is not None for c in cases)
+          assert len(cases)==5 and all(c.find('failure') is not None for c in cases)
           PYCODE
       - name: Full checks and plugin JAR
         run: ./gradlew clean check shadowJar --no-daemon --max-workers=2 --console=plain
