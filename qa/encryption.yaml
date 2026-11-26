@@ -1,0 +1,35 @@
+id: pulsar_encryption_qa
+namespace: company.team
+
+tasks:
+  - id: encrypted_produce
+    type: io.kestra.plugin.pulsar.Produce
+    uri: pulsar://localhost:26650
+    topic: "encryption_qa_{{ execution.id }}"
+    encryptionKey: file:/tmp/kestra-qa/keys/public.pem
+    from:
+      value: confidential-round-trip
+
+  - id: private_key_consume
+    type: io.kestra.plugin.pulsar.Consume
+    uri: pulsar://localhost:26650
+    topic: "encryption_qa_{{ execution.id }}"
+    subscriptionName: "qa_{{ execution.id }}"
+    encryptionKey: file:/tmp/kestra-qa/keys/private.pem
+    maxRecords: 1
+    maxDuration: PT15S
+
+  - id: plaintext_produce
+    type: io.kestra.plugin.pulsar.Produce
+    uri: pulsar://localhost:26650
+    topic: "plaintext_qa_{{ execution.id }}"
+    from:
+      value: unencrypted-control
+
+  - id: plaintext_consume
+    type: io.kestra.plugin.pulsar.Consume
+    uri: pulsar://localhost:26650
+    topic: "plaintext_qa_{{ execution.id }}"
+    subscriptionName: "qa_{{ execution.id }}"
+    maxRecords: 1
+    maxDuration: PT15S
